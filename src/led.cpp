@@ -153,7 +153,7 @@ void Led::_applyState() {
     // --- LEFT: cyan double-flash ---
     case LED_LEFT: {
         bool on = (elapsed < 80) || (elapsed >= 160 && elapsed < 240);
-        c = on ? CHSV(128, 255, 220) : CRGB::Black;
+        c = on ? CRGB(CHSV(128, 255, 220)) : CRGB(0, 0, 0);
         if (elapsed >= 400) { setState(LED_IDLE_PURPLE); return; }
         _dirty = true;
         break;
@@ -162,7 +162,7 @@ void Led::_applyState() {
     // --- RIGHT: magenta double-flash ---
     case LED_RIGHT: {
         bool on = (elapsed < 80) || (elapsed >= 160 && elapsed < 240);
-        c = on ? CHSV(213, 255, 220) : CRGB::Black;
+        c = on ? CRGB(CHSV(213, 255, 220)) : CRGB(0, 0, 0);
         if (elapsed >= 400) { setState(LED_IDLE_PURPLE); return; }
         _dirty = true;
         break;
