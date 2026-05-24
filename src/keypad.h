@@ -4,21 +4,19 @@
 // GPIO pins for the 5 keypad lines (K1-K5)
 static const uint8_t KEYPAD_PINS[5] = {13, 14, 26, 27, 25};
 
-// Button IDs — pairs are (driver_index, reader_index) into KEYPAD_PINS[]
-// Pair values marked TODO: run DISCOVERY_MODE to determine actual mapping
+// Button IDs — verified by discovery run 2026-05-24
 enum ButtonID : uint8_t {
     BTN_NONE = 0,
-    // TODO: replace placeholder pairs after discovery run
-    BTN_SETUP,   // TODO: pair ?-?
-    BTN_PREV,    // TODO: pair ?-?
-    BTN_NEXT,    // TODO: pair ?-?
-    BTN_MENU,    // TODO: pair ?-?
-    BTN_STOP,    // TODO: pair ?-?
-    BTN_UP,      // TODO: pair ?-?
-    BTN_DOWN,    // TODO: pair ?-?
-    BTN_LEFT,    // TODO: pair ?-?
-    BTN_PLAY,    // TODO: pair ?-?  (PLAY/P)
-    BTN_RIGHT,   // TODO: pair ?-?
+    BTN_SETUP,   // K1-K2
+    BTN_PREV,    // K1-K4
+    BTN_NEXT,    // K1-K5
+    BTN_MENU,    // K1-K3
+    BTN_STOP,    // K2-K4
+    BTN_UP,      // K2-K5
+    BTN_DOWN,    // K3-K5
+    BTN_LEFT,    // K4-K5
+    BTN_PLAY,    // K3-K4  (PLAY/P)
+    BTN_RIGHT,   // K2-K3
     BTN_COUNT
 };
 
@@ -69,18 +67,17 @@ static const char* const PAIR_LABELS[10] = {
     "K4-K5"
 };
 
-// Placeholder mapping used in Normal mode (update after discovery)
 // Index = ButtonID - 1, value = index into PAIRS[]
-// All set to 0 until discovery fills them in
+// Verified by discovery run 2026-05-24
 static const uint8_t BUTTON_PAIR_MAP[10] = {
-    0, // BTN_SETUP  -> TODO
-    1, // BTN_PREV   -> TODO
-    2, // BTN_NEXT   -> TODO
-    3, // BTN_MENU   -> TODO
-    4, // BTN_STOP   -> TODO
-    5, // BTN_UP     -> TODO
-    6, // BTN_DOWN   -> TODO
-    7, // BTN_LEFT   -> TODO
-    8, // BTN_PLAY   -> TODO
-    9, // BTN_RIGHT  -> TODO
+    0, // BTN_SETUP  -> K1-K2 (PAIRS[0])
+    2, // BTN_PREV   -> K1-K4 (PAIRS[2])
+    3, // BTN_NEXT   -> K1-K5 (PAIRS[3])
+    1, // BTN_MENU   -> K1-K3 (PAIRS[1])
+    5, // BTN_STOP   -> K2-K4 (PAIRS[5])
+    6, // BTN_UP     -> K2-K5 (PAIRS[6])
+    8, // BTN_DOWN   -> K3-K5 (PAIRS[8])
+    9, // BTN_LEFT   -> K4-K5 (PAIRS[9])
+    7, // BTN_PLAY   -> K3-K4 (PAIRS[7])
+    4, // BTN_RIGHT  -> K2-K3 (PAIRS[4])
 };

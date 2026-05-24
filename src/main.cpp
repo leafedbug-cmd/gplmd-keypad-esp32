@@ -5,7 +5,7 @@
 // ── Mode selection ────────────────────────────────────────────────────────────
 // Set to 1 to run discovery mode (prints pressed pairs to serial).
 // Set to 0 for normal button-mapped operation.
-#define DISCOVERY_MODE 1
+#define DISCOVERY_MODE 0
 
 Keypad keypad;
 Led    led;
