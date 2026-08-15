@@ -1,113 +1,116 @@
 #include <Arduino.h>
+#include <FastLED.h>
 #include "keypad.h"
-#include "led.h"
 
-// ── Mode selection ────────────────────────────────────────────────────────────
-// Set to 1 to run discovery mode (prints pressed pairs to serial).
-// Set to 0 for normal button-mapped operation.
 #define DISCOVERY_MODE 0
 
 Keypad keypad;
-Led    led;
 
-// ── Discovery helpers ─────────────────────────────────────────────────────────
-#if DISCOVERY_MODE
+#define RGB_LED_PIN           2
+#define RGB_LED_COUNT         1
+#define STATUS_RGB_BRIGHTNESS 180
+#define KEY_BLIP_MS           90
 
-// Returns the pair index that is currently active, scanning raw hardware.
-// Reuses internal logic via a helper that exposes the raw pair index.
-// In discovery mode we use evt.btn as a 1-based pair index (1-10).
-static void handleDiscovery(const KeyEvent& evt) {
-    if (evt.btn == BTN_NONE) return;
+static CRGB rgb[RGB_LED_COUNT];
+static CRGB lastShown = CRGB::Black;
+static uint32_t keyBlipUntil = 0;
 
-    uint8_t pairIdx = (uint8_t)(evt.btn) - 1; // 0-based pair index
+enum UiMode { UI_IDLE = 0, UI_INQUIRY, UI_SDP, UI_OBEX };
+static UiMode g_uiMode = UI_IDLE;
 
-    if (evt.pressed) {
-        Serial.print("PRESSED: ");
-        Serial.println(PAIR_LABELS[pairIdx]);
-        led.setState(LED_FLASH_WHITE);
-    } else {
-        Serial.print("released: ");
-        Serial.println(PAIR_LABELS[pairIdx]);
-        // LED already transitions back to rainbow inside led.cpp
+static void showColor(const CRGB& color) {
+    if (color != lastShown) {
+        rgb[0] = color;
+        FastLED.show();
+        lastShown = color;
     }
 }
 
-#else // Normal mode
+static void flashRgb(const char* /*buttonName*/) {
+    keyBlipUntil = millis() + KEY_BLIP_MS;
+}
+
+static void renderLed() {
+    uint32_t now = millis();
+    CRGB c;
+    if (keyBlipUntil && (int32_t)(now - keyBlipUntil) < 0) {
+        c = CRGB(70, 70, 70);
+    } else {
+        switch (g_uiMode) {
+            case UI_INQUIRY: c = ((now / 400) % 2) ? CRGB(0, 0, 0) : CRGB::Blue;   break;
+            case UI_SDP:     c = CRGB::Purple;                                     break;
+            case UI_OBEX:    c = ((now / 150) % 2) ? CRGB(0, 0, 0) : CRGB::Red;    break;
+            case UI_IDLE:    default:         c = CRGB(0, 16, 0);                                   break;
+        }
+    }
+    showColor(c);
+}
+
+static void setUiModeByName(const char* name) {
+    if (strcmp(name, "IDLE") == 0) g_uiMode = UI_IDLE;
+    else if (strcmp(name, "INQUIRY") == 0) g_uiMode = UI_INQUIRY;
+    else if (strcmp(name, "SDP") == 0) g_uiMode = UI_SDP;
+    else if (strcmp(name, "OBEX") == 0) g_uiMode = UI_OBEX;
+}
+
+#if !DISCOVERY_MODE
+static void pumpUplink() {
+    static char buf[256];
+    static size_t used = 0;
+    while (Serial2.available()) {
+        char c = (char)Serial2.read();
+        if (c == 13) continue;
+        if (c == 10) {
+            buf[used] = 0;
+            if (used > 0) {
+                if (strncmp(buf, "CSV:", 4) == 0) Serial.println(buf);
+                else { Serial.print("[B] "); Serial.println(buf); }
+                if (buf[0] == 62 && strncmp(buf, ">MODE ", 6) == 0) setUiModeByName(buf + 6);
+            }
+            used = 0;
+        } else if (used < sizeof(buf) - 1) {
+            buf[used++] = c;
+        } else { used = 0; }
+    }
+}
+#endif
 
 static const char* btnName(ButtonID b) {
     switch (b) {
-        case BTN_SETUP: return "SETUP";
-        case BTN_PREV:  return "PREV";
-        case BTN_NEXT:  return "NEXT";
-        case BTN_MENU:  return "MENU";
-        case BTN_STOP:  return "STOP";
-        case BTN_UP:    return "UP";
-        case BTN_DOWN:  return "DOWN";
-        case BTN_LEFT:  return "LEFT";
-        case BTN_PLAY:  return "PLAY/P";
-        case BTN_RIGHT: return "RIGHT";
-        default:        return "?";
-    }
-}
-
-static LedState ledForButton(ButtonID b) {
-    switch (b) {
-        case BTN_PLAY:  return LED_PLAY;
-        case BTN_STOP:  return LED_STOP;
-        case BTN_PREV:  return LED_PREV;
-        case BTN_NEXT:  return LED_NEXT;
-        case BTN_UP:    return LED_UP;
-        case BTN_DOWN:  return LED_DOWN;
-        case BTN_LEFT:  return LED_LEFT;
-        case BTN_RIGHT: return LED_RIGHT;
-        case BTN_MENU:  return LED_MENU;
-        case BTN_SETUP: return LED_SETUP;
-        default:        return LED_IDLE_PURPLE;
+        case BTN_SETUP: return "SETUP"; case BTN_PREV: return "PREV"; case BTN_NEXT: return "NEXT"; case BTN_MENU: return "MENU";
+        case BTN_STOP: return "STOP"; case BTN_UP: return "UP"; case BTN_DOWN: return "DOWN"; case BTN_LEFT: return "LEFT";
+        case BTN_PLAY: return "PLAY/P"; case BTN_RIGHT: return "RIGHT"; default: return "?";
     }
 }
 
 static void handleNormal(const KeyEvent& evt) {
     if (evt.btn == BTN_NONE) return;
-
     if (evt.pressed) {
-        Serial.print("BTN: ");
-        Serial.println(btnName(evt.btn));
-        led.setState(ledForButton(evt.btn));
+        const char* name = btnName(evt.btn);
+        Serial.print("BTN: "); Serial.println(name);
+        Serial2.print("P:"); Serial2.println(name);
+        flashRgb(name);
     } else {
-        led.setState(LED_IDLE_PURPLE);
+        const char* name = btnName(evt.btn);
+        Serial.print("REL: "); Serial.println(name);
+        Serial2.print("R:"); Serial2.println(name);
     }
 }
 
-#endif // DISCOVERY_MODE
-
-// ── Arduino entry points ──────────────────────────────────────────────────────
-
 void setup() {
     Serial.begin(115200);
-    delay(200); // let serial settle
-
-#if DISCOVERY_MODE
-    Serial.println("=== DISCOVERY MODE ===");
-    Serial.println("Press each button; read the pair label, then fill in BUTTON_PAIR_MAP in keypad.h");
-    led.begin();
-    led.setState(LED_IDLE_RAINBOW);
-#else
+    delay(200);
+    FastLED.addLeds<WS2812B, RGB_LED_PIN, GRB>(rgb, RGB_LED_COUNT);
+    FastLED.setBrightness(STATUS_RGB_BRIGHTNESS);
+    showColor(CRGB::Black);
     Serial.println("=== NORMAL MODE ===");
-    led.begin();
-    led.setState(LED_IDLE_PURPLE);
-#endif
-
+    Serial2.begin(115200, SERIAL_8N1, 16, 17);
     keypad.begin();
 }
 
 void loop() {
     KeyEvent evt = keypad.scan();
-
-#if DISCOVERY_MODE
-    handleDiscovery(evt);
-#else
     handleNormal(evt);
-#endif
-
-    led.tick();
+    pumpUplink();
+    renderLed();
 }
