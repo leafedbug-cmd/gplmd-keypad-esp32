@@ -1,0 +1,13 @@
+BEGIN:VCARD
+VERSION:2.1
+N:Lab;Bluejacked;;;
+FN:You've Been Bluejacked! (Authorized Lab)
+ORG:UArizona Security Class - RF Cage Demo
+TITLE:Friendly Demo Contact
+NOTE:Hello! If you can read this, an OBEX Object Push just landed on your\
+ device. This is a HARMLESS demonstration vCard sent during an authorized\
+ Bluetooth bluejacking lab inside an RF Faraday cage, on a device you own.\
+ No data was taken from your phone - bluejacking only PUSHES a contact to\
+ you. Nothing here is malicious. Have a great class!
+URL:https://en.wikipedia.org/wiki/Bluejacking
+END:VCARD
