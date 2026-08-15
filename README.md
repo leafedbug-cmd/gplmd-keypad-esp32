@@ -5,6 +5,8 @@ Firmware for two ESP32-WROOM-32UE boards connected to a GPLMD-8708TE 10-button k
 The primary ESP32 scans the keypad. The secondary ESP32 receives button press and release events from the primary over UART.
 The secondary ESP32 also boots as the default network node: it starts a local AP, runs WiFi/BLE/Bluetooth Classic scanners, and serves a browser visualizer.
 
+Repository recovery details: [docs/REPOSITORY-IDENTITY.md](docs/REPOSITORY-IDENTITY.md).
+
 ---
 
 ## Hardware wiring
